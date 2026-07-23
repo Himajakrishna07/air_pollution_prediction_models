@@ -1,0 +1,98 @@
+========================================
+ESP32 LCD Dashboard - SETUP GUIDE
+========================================
+
+STEP 1: GET YOUR PC's IP ADDRESS
+================================
+1. Open Command Prompt (cmd)
+2. Type: ipconfig
+3. Find "IPv4 Address" (usually looks like 192.168.x.x)
+4. Copy this IP address
+
+STEP 2: UPDATE ESP32 CODE
+==========================
+Open: ESP32_LCD_Dashboard.ino
+Line 17: Replace with your Flask server IP and port:
+   const char* flaskServerUrl = "http://192.168.x.x:5000/api/lcd-status";
+   
+Example: const char* flaskServerUrl = "http://192.168.0.105:5000/api/lcd-status";
+
+STEP 3: INSTALL REQUIRED LIBRARIES
+===================================
+In Arduino IDE:
+1. Sketch > Include Library > Manage Libraries
+2. Search and install:
+   - LiquidCrystal I2C (by Frank de Brabander)
+   - WiFi (built-in)
+   - ThingSpeak (by MathWorks)
+   - HTTPClient (built-in)
+   - ArduinoJson (by Benoit Blanchon)
+
+STEP 4: UPLOAD TO ESP32
+=======================
+1. Select Board: Tools > Board > ESP32 > "ESP32 Dev Module"
+2. Select Port: Tools > Port > COM# (your ESP32 port)
+3. Click Upload
+4. Wait for success message
+
+STEP 5: START FLASK DASHBOARD
+==============================
+On your PC (where Flask app is):
+1. Open terminal/PowerShell in the pollution_dashboard folder
+2. Run: python app/app.py
+3. You should see: "Running on http://0.0.0.0:5000/"
+
+STEP 6: MONITOR ESP32
+=====================
+1. In Arduino IDE, open Serial Monitor: Tools > Serial Monitor
+2. Set Baud Rate: 115200
+3. You should see:
+   - "Starting WiFi..."
+   - "✓ Wi-Fi Connected!"
+   - "IP: 192.168.x.x"
+   - "✓ Data sent to ThingSpeak"
+   - "✓ Dashboard: Status=N Conf=95%"
+
+TROUBLESHOOTING
+===============
+LCD not showing anything?
+- Check I2C address: Use address scanner sketch or try 0x3F instead of 0x27
+- Check connections: SDA to GPIO 21, SCL to GPIO 22 (ESP32 default)
+
+WiFi not connecting?
+- Verify SSID and password (case-sensitive)
+- Check 2.4GHz WiFi (not 5GHz)
+
+Dashboard not connecting?
+- Check IP address is correct
+- Make sure Flask app is running
+- Check firewall allows port 5000
+- Both ESP32 and PC on same WiFi network
+
+Sensor values not updating?
+- Verify analog pins are connected correctly
+- Check ADC pins: Dust=32, NO2=33, CO2=34, CH4=35
+
+HOW IT WORKS
+============
+1. ESP32 reads sensors every 2 seconds
+2. Sends data to ThingSpeak
+3. Every 5 seconds, fetches predictions from Flask dashboard
+4. Displays rotating views on 16x2 LCD:
+   - View 1: Dust & NO2 + Status (Normal/Abnormal)
+   - View 2: Confidence % + CO2 + CH4 + Time
+   - View 3: All 4 sensors at once
+5. LCD updates every 4 seconds to next view
+6. Buzzer sounds when ANY sensor exceeds threshold
+
+FLASK ENDPOINTS
+===============
+GET /api/lcd-status
+- Returns: { status, conf, dust, no2, co2, ch4, ts }
+- Used by ESP32 to get predictions
+
+Your web dashboard:
+- Open browser: http://localhost:5000
+- Shows real-time sensor data + predictions
+
+========================================
